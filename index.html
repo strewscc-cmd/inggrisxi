@@ -544,19 +544,19 @@
         <!-- Lingkaran Skor Utama -->
         <div class="mt-5 mx-auto w-40 h-40 rounded-full bg-[#7BB32E] border-[8px] border-skyGame flex flex-col items-center justify-center shadow-lg relative">
           <span id="result-score-big" class="font-display text-5xl font-bold leading-none">100</span>
-          <span class="text-xs font-extrabold uppercase tracking-wider mt-1">Poin</span>
+          <span class="text-xs font-extrabold uppercase tracking-wider mt-1">/ 100</span>
 
+        </div>
           <!-- Badge Apresiasi -->
-          <div id="result-badge-pill" class="absolute -bottom-4 bg-white text-amberShadow font-display font-bold text-sm px-5 py-1 rounded-full shadow-md">
+          <div id="result-badge-pill" class="inline-block mt-3 bg-white text-amberShadow font-display font-bold text-sm px-5 py-1 rounded-full shadow-md">
             Bagus!
           </div>
-        </div>
       </div>
 
       <!-- Kartu Putih Bawah (Statistik + Tombol Aksi) -->
       <div class="mt-6 flex-1 bg-white text-[#3D312A] rounded-t-[36px] px-6 pt-7 pb-8 flex flex-col justify-between shadow-inner">
         <div>
-          <h3 class="font-display text-lg font-bold text-center mb-4">Ringkasan Latihan</h3>
+          <h3 class="font-display text-lg font-bold text-center mb-4" id="eq-result-heading">Ringkasan Latihan</h3>
           
           <div class="grid grid-cols-3 gap-2.5 text-center">
             <div class="bg-cream rounded-2xl p-3 border-2 border-[#EFE7DA]">
@@ -2541,8 +2541,14 @@ finishQuiz=function(timeup=false){
  const q=state.quiz, total=q.questions.length;
  if(!total)return;
  eqFinishOriginal(timeup);
- let el=document.getElementById('eq-submit-status');if(!el){el=document.createElement('div');el.id='eq-submit-status';el.className=eqPanel;document.getElementById('result-score-big').parentElement.appendChild(el)}
+ let el=document.getElementById('eq-submit-status');if(!el){el=document.createElement('div');el.id='eq-submit-status';el.className=eqPanel;el.className='mt-4 bg-cream text-[#3D312A] rounded-2xl p-4 border border-[#EFE7DA] space-y-2 text-sm break-words';document.getElementById('res-review-box').after(el)}
  el.innerHTML='';
+ document.getElementById('eq-result-heading').textContent=q.isRetry?'Review Practice':q.topicId==='all'?'Final Challenge':'Mini Practice';
+ document.getElementById('result-score-big').textContent=String(Math.round(q.correctCount/total*10000)/100);
+ document.getElementById('res-wrong-count').textContent=q.wrongCount;
+ let details=document.getElementById('eq-result-details');if(!details){details=document.createElement('div');details.id='eq-result-details';details.className='mt-4 space-y-2 text-sm';el.before(details)}
+ const unanswered=total-q.correctCount-q.wrongCount;
+ details.innerHTML=(unanswered?'<p>Belum dijawab: '+unanswered+'</p>':'')+(q.topicId==='all'&&!q.isRetry?'<h3 class="font-bold">Nilai per materi</h3>'+TOPICS.map(t=>{const qs=q.questions.filter(x=>x.topicId===t.id);const n=qs.filter(x=>eqAnswers[x.id]).length;return '<div class="flex justify-between gap-2 bg-cream rounded-xl p-2"><span>'+t.title+'</span><strong>'+n+'/'+qs.length+' · '+(qs.length?Math.round(n/qs.length*10000)/100:0)+'</strong></div>'}).join(''):'');
  if(q.topicId!=='all'&&!q.isRetry){const done=eqDone();done[q.topicId]=Math.round(q.correctCount/total*100);eqWrite(eqKey(),done);const idx=TOPICS.findIndex(t=>t.id===q.topicId);el.innerHTML='<p>Mini Practice selesai. Nilai latihan tidak dikirim.</p><button class="'+eqButton+'" onclick="'+(idx<5?"openMaterial(\'"+TOPICS[idx+1].id+"\')":"startQuiz(\'all\')")+'">'+(idx<5?'Next Chapter →':'Final Challenge →')+'</button>';return}
  if(q.isRetry){el.textContent='Latihan ulang tidak dikirim.';return}
  const topicScores={};TOPICS.forEach(t=>{const qs=q.questions.filter(x=>x.topicId===t.id);topicScores[t.title]=qs.length?Math.round(qs.filter(x=>eqAnswers[x.id]).length/qs.length*10000)/100:0});
