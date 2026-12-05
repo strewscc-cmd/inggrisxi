@@ -2489,5 +2489,76 @@
       }
     };
   </script>
-</body>
+
+<script>
+const EQ_API = 'https://script.google.com/macros/s/AKfycbwFM0H9pbMD3er46_RBUiDlczGI8UlnwLtVJRDXQIgUuDwCB0Zm7d_vtYzRzTKgzQZx/exec';
+const EQ_LESSONS = {
+ suggestion:{tips:['Should + base verb: You should rest. Never should to rest.','How about + verb-ing; Why don’t we + base verb.','Opinion expresses a belief; suggestion proposes an action.'],cards:[['In my opinion','Menurut pendapat saya'],['I see your point, but…','Saya memahami pendapatmu, tetapi…'],['You had better study','Sebaiknya kamu belajar'],['How about studying together?','Bagaimana kalau belajar bersama?']]},
+ offering:{tips:['Would you like + noun / to + verb.','Shall I help you? offers help; Shall we go? suggests a shared action.','Accept or decline politely: Yes, please / No, thank you.'],cards:[['May I help you?','Bolehkah saya membantu?'],['Would you like some tea?','Maukah kamu teh?'],['I’d love to','Dengan senang hati'],['I’m afraid I can’t','Maaf, saya tidak bisa']]},
+ descriptive:{tips:['Identification introduces the subject; description explains its features.','Use simple present for stable facts and adjectives for details.','Distinguish explicit information from inference supported by the text.'],cards:[['Breathtaking','Sangat indah'],['Surrounded by','Dikelilingi oleh'],['Located in','Terletak di'],['Habitat','Tempat hidup alami']]},
+ direction:{tips:['Imperatives use the base verb: Turn left.','Next to means beside; across from means opposite.','Follow the route from the starting point, not from the destination.'],cards:[['Go straight ahead','Jalan lurus'],['At the intersection','Di persimpangan'],['Across from','Di seberang'],['Take the second right','Belok kanan kedua']]},
+ letter:{tips:['Identify sender, recipient and purpose before reading details.','Personal letters usually contain greeting, opening, body, closing and signature.','Use past tense for past experiences and future forms for plans.'],cards:[['Dear','Sapaan pembuka'],['Keep in touch','Tetap berkomunikasi'],['Looking forward to','Menanti dengan antusias'],['Best wishes','Salam hangat']]},
+ analytical:{tips:['Thesis states the position; arguments support it; reiteration restates it.','Because introduces a reason; therefore introduces a result.','Analytical exposition argues that something is the case; hortatory exposition recommends action.'],cards:[['Furthermore','Selain itu'],['Consequently','Akibatnya'],['Evidence','Bukti'],['Reiteration','Penegasan ulang']]}
+};
+const eqRead=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))||fallback}catch(e){return fallback}};
+const eqWrite=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));return true}catch(e){return false}};
+const eqKey=()=> 'eq_progress_'+state.playerClass+'_'+state.playerName.trim().toLowerCase();
+const eqDone=()=>eqRead(eqKey(),{});
+let eqStage=null,eqCard=0,eqFlipped=false,eqMatches={},eqSelected=null,eqOrder=[],eqFinished=false,eqAnswers={},eqStarted=0,eqBusy=false;
+const eqButton='w-full py-3 rounded-2xl bg-limeGame text-white font-display font-bold btn-tactile';
+const eqPanel='bg-white rounded-2xl p-4 border-2 border-white shadow-card space-y-3';
+const eqOpenOriginal=openMaterial;
+openMaterial=function(id){
+ eqOpenOriginal(id);eqStage=id;eqCard=0;eqFlipped=false;eqMatches={};eqSelected=null;eqOrder=shuffleArray([0,1,2,3]);
+ const box=document.getElementById('mat-content-scroll');
+ const node=document.createElement('div');node.id='eq-learning';node.className=eqPanel;
+ box.insertBefore(node,box.lastElementChild);eqRenderLearning('tips');
+};
+function eqRenderLearning(stage){
+ const lesson=EQ_LESSONS[eqStage], el=document.getElementById('eq-learning');if(!lesson||!el)return;
+ let body='';
+ if(stage==='tips')body='<h3>💡 Tips & Tricks</h3>'+lesson.tips.map(t=>'<p>• '+t+'</p>').join('')+'<button class="'+eqButton+'" onclick="eqRenderLearning(\'cards\')">Next: Flashcards →</button>';
+ if(stage==='cards'){const card=lesson.cards[eqCard];body='<h3>🃏 Flashcard & Vocabulary '+(eqCard+1)+' / '+lesson.cards.length+'</h3><button class="w-full p-5 rounded-2xl bg-cream font-bold" onclick="eqFlipped=!eqFlipped;eqRenderLearning(\'cards\')">'+(eqFlipped?card[1]:card[0])+'<br><small>Tap to flip</small></button><button class="'+eqButton+'" onclick="eqNextCard()">Next →</button>';}
+ if(stage==='game')body='<h3>🎮 Match the Meaning</h3><p>Pilih ekspresi, lalu pilih artinya. Hasil muncul setelah Finish.</p><div class="grid grid-cols-2 gap-2"><div class="space-y-2">'+lesson.cards.map((c,i)=>'<button class="w-full p-2 rounded-xl '+(eqSelected===i?'bg-limeGame': 'bg-cream')+'" onclick="eqSelected='+i+';eqRenderLearning(\'game\')">'+c[0]+(eqMatches[i]!==undefined?' ✓':'')+'</button>').join('')+'</div><div class="space-y-2">'+eqOrder.map(i=>'<button class="w-full p-2 rounded-xl bg-cream" onclick="eqMatch('+i+')">'+lesson.cards[i][1]+'</button>').join('')+'</div></div><button class="'+eqButton+'" onclick="eqCheckGame()">Finish</button><p id="eq-game-result"></p>';
+ el.innerHTML=body;el.scrollIntoView({block:'nearest'});
+}
+function eqNextCard(){if(eqCard<3){eqCard++;eqFlipped=false;eqRenderLearning('cards')}else eqRenderLearning('game')}
+function eqMatch(i){if(eqSelected===null)return;Object.keys(eqMatches).forEach(k=>{if(eqMatches[k]===i)delete eqMatches[k]});eqMatches[eqSelected]=i;eqSelected=null;eqRenderLearning('game')}
+function eqCheckGame(){const el=document.getElementById('eq-game-result');if(Object.keys(eqMatches).length!==4){el.textContent='Pasangkan semua kartu dulu.';return}const score=Object.keys(eqMatches).filter(k=>Number(k)===eqMatches[k]).length;el.innerHTML='Benar: '+score+'/4. '+EQ_LESSONS[eqStage].cards.map((c,i)=> (eqMatches[i]===i?'✓ ':'✗ ')+c[0]+' = '+c[1]).join('<br>')+'<button class="'+eqButton+'" onclick="eqPractice()">Next: Mini Practice →</button>'}
+function eqPractice(){document.getElementById('view-material').classList.add('hidden');startQuiz(eqStage)}
+const eqStartOriginal=startQuiz;
+startQuiz=function(id,custom){
+ document.getElementById('view-material').classList.add('hidden');
+ eqStartOriginal(id,custom);
+ if(id!=='all'&&!custom){state.quiz.questions=state.quiz.questions.slice(0,10);state.quiz.totalSeconds=600;state.quiz.remainingSeconds=600;renderQuestion();updateTimerUI()}
+ eqFinished=false;eqAnswers={};eqStarted=Date.now();
+};
+const eqSelectOriginal=selectOption;
+selectOption=function(i){if(!state.quiz.answered){const q=state.quiz.questions[state.quiz.currentIndex];eqAnswers[q.id]=i===q.correctIndex}eqSelectOriginal(i)};
+const eqFinishOriginal=finishQuiz;
+finishQuiz=function(timeup=false){
+ if(eqFinished)return;eqFinished=true;
+ const q=state.quiz, total=q.questions.length;
+ if(!total)return;
+ eqFinishOriginal(timeup);
+ let el=document.getElementById('eq-submit-status');if(!el){el=document.createElement('div');el.id='eq-submit-status';el.className=eqPanel;document.getElementById('result-score-big').parentElement.appendChild(el)}
+ el.innerHTML='';
+ if(q.topicId!=='all'&&!q.isRetry){const done=eqDone();done[q.topicId]=Math.round(q.correctCount/total*100);eqWrite(eqKey(),done);const idx=TOPICS.findIndex(t=>t.id===q.topicId);el.innerHTML='<p>Mini Practice selesai. Nilai latihan tidak dikirim.</p><button class="'+eqButton+'" onclick="'+(idx<5?"openMaterial(\'"+TOPICS[idx+1].id+"\')":"startQuiz(\'all\')")+'">'+(idx<5?'Next Chapter →':'Final Challenge →')+'</button>';return}
+ if(q.isRetry){el.textContent='Latihan ulang tidak dikirim.';return}
+ const topicScores={};TOPICS.forEach(t=>{const qs=q.questions.filter(x=>x.topicId===t.id);topicScores[t.title]=qs.length?Math.round(qs.filter(x=>eqAnswers[x.id]).length/qs.length*10000)/100:0});
+ const payload={name:state.playerName,class:state.playerClass,submissionId:globalThis.crypto?.randomUUID?.()||('eq_'+Date.now()+'_'+Math.random().toString(36).slice(2)),correct:q.correctCount,wrong:total-q.correctCount,total,duration:Math.round((Date.now()-eqStarted)/1000),topicScores};
+ const queue=eqRead('eq_pending',[]);queue.push(payload);const saved=eqWrite('eq_pending',queue);eqSend(payload,el,saved);
+};
+async function eqSend(payload,el,saved=true){
+ if(eqBusy)return;eqBusy=true;el.textContent='Mengirim nilai…';
+ try{const res=await fetch(EQ_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(payload)});const data=await res.json();if(!data.success||data.submissionId!==payload.submissionId)throw Error('unconfirmed');eqWrite('eq_pending',eqRead('eq_pending',[]).filter(x=>x.submissionId!==payload.submissionId));el.textContent='✓ Nilai berhasil tersimpan.'}
+ catch(e){el.textContent=saved?'Nilai belum terkonfirmasi. Tersimpan di perangkat.':'Nilai belum terkonfirmasi. Jangan tutup halaman.';const b=document.createElement('button');b.className=eqButton;b.textContent='Kirim ulang';b.onclick=()=>eqSend(payload,el,saved);el.appendChild(b)}
+ finally{eqBusy=false}
+}
+const eqHomeOriginal=renderHome;
+renderHome=function(){eqHomeOriginal();let el=document.getElementById('eq-home-extra');if(!el){el=document.createElement('div');el.id='eq-home-extra';el.className=eqPanel;document.getElementById('topics-grid').after(el)}const done=eqDone();el.innerHTML='<p>Learning Journey: '+TOPICS.filter(t=>done[t.id]!==undefined).length+'/6 bab selesai</p><button class="'+eqButton+'" onclick="startQuiz(\'all\')">Final Challenge</button><p class="text-xs">Created with doa dan semangat dari Miss Anja</p>';const pending=eqRead('eq_pending',[]).find(x=>x.name===state.playerName&&x.class===state.playerClass);if(pending){const b=document.createElement('button');b.textContent='Kirim ulang nilai tertunda';b.className=eqButton;b.onclick=()=>{const status=document.createElement('div');el.appendChild(status);eqSend(pending,status)};el.appendChild(b)}};
+const eqLbOriginal=renderLeaderboard;
+renderLeaderboard=function(){eqLbOriginal();const root=document.getElementById('view-leaderboard');const podium=document.getElementById('podium-1');if(podium)podium.parentElement.parentElement.style.display='none';let el=document.getElementById('eq-real-ranking');if(!el){el=document.createElement('div');el.id='eq-real-ranking';el.className=eqPanel;root.firstElementChild.after(el)}el.textContent='Memuat peringkat kelas…';fetch(EQ_API+'?action=leaderboard').then(r=>r.json()).then(d=>{if(!d.success)throw Error();el.innerHTML='<h3>🏆 Peringkat XI-1 – XI-12</h3>'+d.leaderboard.map((x,i)=>'<p>'+ (x.students?i+1+'. ':'— ')+x.class+' · '+(x.students?x.average+' ('+x.students+' siswa)':'Belum ada nilai')+'</p>').join('')}).catch(()=>{el.textContent='Peringkat belum dapat dimuat. Buka kembali tab untuk mencoba lagi.'})};
+let eqLast=Date.now();['pointerdown','keydown','touchstart'].forEach(e=>document.addEventListener(e,()=>eqLast=Date.now(),{passive:true}));setInterval(()=>{if(Date.now()-eqLast>180000&&!document.hidden&&!document.getElementById('view-quiz').classList.contains('hidden')){eqLast=Date.now();const d=document.createElement('div');d.className=eqPanel;d.style.cssText='position:fixed;z-index:9999;bottom:20px;left:10%;right:10%;';d.textContent='Masih fokus? Yuk lanjutkan belajarnya!';const b=document.createElement('button');b.className=eqButton;b.textContent='Lanjut';b.onclick=()=>d.remove();d.appendChild(b);document.body.appendChild(d)}},30000);
+</script></body>
 </html>
