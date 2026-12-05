@@ -2566,5 +2566,31 @@ renderHome=function(){eqHomeOriginal();let el=document.getElementById('eq-home-e
 const eqLbOriginal=renderLeaderboard;
 renderLeaderboard=function(){eqLbOriginal();const root=document.getElementById('view-leaderboard');const podium=document.getElementById('podium-1');if(podium)podium.parentElement.parentElement.style.display='none';let el=document.getElementById('eq-real-ranking');if(!el){el=document.createElement('div');el.id='eq-real-ranking';el.className=eqPanel;root.firstElementChild.after(el)}el.textContent='Memuat peringkat kelas…';fetch(EQ_API+'?action=leaderboard').then(r=>r.json()).then(d=>{if(!d.success)throw Error();el.innerHTML='<h3>🏆 Peringkat XI-1 – XI-12</h3>'+d.leaderboard.map((x,i)=>'<p>'+ (x.students?i+1+'. ':'— ')+x.class+' · '+(x.students?x.average+' ('+x.students+' siswa)':'Belum ada nilai')+'</p>').join('')}).catch(()=>{el.textContent='Peringkat belum dapat dimuat. Buka kembali tab untuk mencoba lagi.'})};
 let eqLast=Date.now();['pointerdown','keydown','touchstart'].forEach(e=>document.addEventListener(e,()=>eqLast=Date.now(),{passive:true}));setInterval(()=>{if(Date.now()-eqLast>180000&&!document.hidden&&!document.getElementById('view-quiz').classList.contains('hidden')){eqLast=Date.now();const d=document.createElement('div');d.className=eqPanel;d.style.cssText='position:fixed;z-index:9999;bottom:20px;left:10%;right:10%;';d.textContent='Masih fokus? Yuk lanjutkan belajarnya!';const b=document.createElement('button');b.className=eqButton;b.textContent='Lanjut';b.onclick=()=>d.remove();d.appendChild(b);document.body.appendChild(d)}},30000);
+</script><style>
+#view-home header button[title="Ganti Tema Background"],#view-home header button#sound-btn,#view-home header #coin-count, #view-home header #player-level {display:none}
+#view-home header .eq-hide,#view-quiz .eq-hide,#view-result .eq-hide{display:none!important}
+#view-home section{margin-top:16px}
+#topics-grid button{min-height:130px;box-shadow:none;border-width:1px}
+#topics-grid button h3{font-size:15px;line-height:1.35}
+#mat-content-scroll p,#mat-content-scroll li{font-size:14px;line-height:1.65;font-weight:500}
+#eq-learning button{min-height:44px}
+#eq-home-extra{margin-top:16px;box-shadow:none}
+#view-home *,#view-result *,#view-material *{animation:none!important}
+#view-home .font-display,#view-material .font-display,#view-result .font-display{font-family:inherit}
+</style>
+<script>
+(function(){
+ const hideParent=id=>{const e=document.getElementById(id);if(e)e.parentElement.classList.add('eq-hide')};
+ hideParent('coin-count');hideParent('player-level');hideParent('quiz-session-score');hideParent('res-coins-earned');
+ const home=document.getElementById('view-home'),sections=home.querySelectorAll(':scope > section');
+ const hero=sections[0];if(hero){const button=hero.querySelector('button');if(button)button.style.display='none';const p=hero.querySelector('p');if(p)p.textContent='Explore, practice, and grow at your own pace.';const chibi=document.getElementById('banner-chibi-showcase');if(chibi){chibi.style.width='64px';chibi.style.height='64px'}}
+ if(sections[2])sections[2].style.display='none';
+ const nav=document.getElementById('bottom-nav'),middle=nav.querySelector('button[title="Mulai Kuis Cepat"]');if(middle){middle.onclick=openAvatarModal;middle.removeAttribute('title');middle.className='flex flex-col items-center gap-1 text-xs font-bold text-[#71675A]';middle.innerHTML='<span class="text-xl">⚙</span><span>Profil</span>'}
+ const lb=document.getElementById('lb-class-badge');if(lb)lb.parentElement.innerHTML='Peringkat berdasarkan hasil Final Challenge <span id="lb-class-badge" class="hidden"></span>';
+ const prev=renderHome;renderHome=function(){prev();const done=eqDone(),grid=document.getElementById('topics-grid');const count=TOPICS.filter(t=>done[t.id]!==undefined).length;let progress=document.getElementById('eq-progress-clean');if(!progress){progress=document.createElement('div');progress.id='eq-progress-clean';progress.className='bg-white rounded-2xl p-3 mx-5 mt-4 text-sm text-[#3D312A]';sections[1].before(progress)}progress.innerHTML='<div class="flex justify-between"><strong>Your learning journey</strong><span>'+count+'/6</span></div><div class="h-2 bg-cream rounded-full mt-2 overflow-hidden"><div class="h-full bg-limeGame rounded-full" style="width:'+count/6*100+'%"></div></div>';Array.from(grid.children).forEach((b,i)=>{const t=TOPICS[i];if(!t)return;const tag=b.querySelector('span');if(tag)tag.textContent=done[t.id]!==undefined?'Completed ✓':'Chapter '+(i+1);b.style.backgroundColor=['#FFF7E2','#E9F7FE','#F0F9E4','#FFECEA','#F3EEFF','#E7FBF3'][i]});const extra=document.getElementById('eq-home-extra');if(extra){const p=extra.querySelector('p');if(p)p.remove();const foot=extra.querySelector('p');if(foot)foot.className='text-xs text-center text-[#8C7A6B] italic py-2'}};
+ const oldOpen=openMaterial;openMaterial=function(id){oldOpen(id);const scroll=document.getElementById('mat-content-scroll'),learning=document.getElementById('eq-learning');const parts=Array.from(scroll.children).filter(e=>e!==learning&&e.tagName!=='BUTTON');let page=0;const controls=document.createElement('div');controls.className='flex gap-2';learning.before(controls);function show(){parts.forEach((p,i)=>p.style.display=i===page?'':'none');learning.style.display=page===parts.length?'':'none';controls.innerHTML='';const back=document.createElement('button');back.className='flex-1 bg-white rounded-xl p-3 text-sm';back.textContent='← Back';back.disabled=page===0;back.onclick=()=>{page--;show()};const next=document.createElement('button');next.className='flex-1 bg-limeGame text-white rounded-xl p-3 text-sm font-bold';next.textContent=page===parts.length-1?'Tips & Tricks →':'Next →';next.disabled=page===parts.length;next.onclick=()=>{page++;show()};controls.append(back,next);scroll.scrollTop=0}show()};
+ const prevLb=renderLeaderboard;renderLeaderboard=function(){prevLb();const p=document.getElementById('progress-list');if(p&&p.parentElement)p.parentElement.style.display='none'};
+ if(state.isRegistered)renderHome();
+})();
 </script></body>
 </html>
