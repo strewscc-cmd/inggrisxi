@@ -2529,7 +2529,7 @@ startQuiz=function(id,custom){
  if(id==='all'&&!TOPICS.every(t=>Object.prototype.hasOwnProperty.call(eqDone(),t.id))){alert('Selesaikan Mini Quiz di semua 6 bab terlebih dahulu.');return;}
  document.getElementById('view-material').classList.add('hidden');
  eqStartOriginal(id,custom);
- if(id!=='all'&&!custom){state.quiz.questions=shuffleArray(ALL_QUESTIONS.filter(q=>q.topicId===id)).slice(0,5);stopQuizTimer();state.quiz.totalSeconds=600;state.quiz.remainingSeconds=600;renderQuestion();updateTimerUI()}
+ if(id!=='all'&&!custom){state.quiz.questions=shuffleArray(ALL_QUESTIONS.filter(q=>q.topicId===id)).slice(0,5);stopQuizTimer();const mini=state.quiz;mini.totalSeconds=0;mini.remainingSeconds=0;const began=Date.now();renderQuestion();const tick=()=>{mini.totalSeconds=Math.floor((Date.now()-began)/1000);mini.remainingSeconds=0;document.getElementById('quiz-timer-text').textContent=formatTimeMMSS(mini.totalSeconds);const badge=document.getElementById('quiz-timer-badge');badge.classList.remove('text-white','bg-coralGame','animate-pulse');badge.classList.add('text-[#2B82B0]','bg-white/95')};tick();mini.timerInterval=setInterval(tick,1000)}
  eqFinished=false;eqAnswers={};eqStarted=Date.now();
 };
 const eqSelectOriginal=selectOption;
